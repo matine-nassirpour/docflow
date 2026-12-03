@@ -1,0 +1,11 @@
+set -e
+
+echo "=== Backend checks ==="
+make -C backend check
+
+echo "=== Frontend checks ==="
+pnpm --dir frontend run check
+pnpm --dir frontend run test:ci
+pnpm --dir frontend run build
+
+echo "=== All checks passed ==="

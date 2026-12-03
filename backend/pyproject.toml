@@ -1,0 +1,199 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Matine NASSIRPOUR", email = "matine@nassirpour.org" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+backend = "backend:main"
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "detect-secrets>=1.5.0",
+    "pip-audit>=2.10.1",
+    "pre-commit>=4.7.0",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+
+# -----------------------------------------------------------------------------
+# Ruff
+# -----------------------------------------------------------------------------
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "A",       # Builtins
+    "ASYNC",   # Async correctness
+    "B",       # Bugbear
+    "BLE",     # Blind exception handling
+    "C4",      # Comprehensions
+    "C90",     # Complexity
+    "DTZ",     # Datetime timezone safety
+    "E",       # Pycodestyle errors
+    "F",       # Pyflakes
+    "FA",      # Future annotations
+    "FAST",    # FastAPI-specific rules
+    "FLY",     # Static joins
+    "FURB",    # Modernization
+    "G",       # Logging format
+    "I",       # Import sorting
+    "ICN",     # Import conventions
+    "INP",     # Implicit namespace packages
+    "LOG",     # Logging
+    "N",       # Naming
+    "PERF",    # Performance
+    "PIE",     # Miscellaneous improvements
+    "PLC",     # Pylint conventions
+    "PLE",     # Pylint errors
+    "PLR",     # Pylint refactoring
+    "PLW",     # Pylint warnings
+    "PT",      # Pytest style
+    "PTH",     # pathlib
+    "RET",     # Return statements
+    "RSE",     # Raise statements
+    "RUF",     # Ruff-specific rules
+    "S",       # Security
+    "SIM",     # Simplification
+    "SLF",     # Private member access
+    "T10",     # Debugger calls
+    "T20",     # print statements
+    "TC",      # Type-checking imports
+    "TRY",     # Exception handling
+    "UP",      # Python upgrades
+    "W",       # Pycodestyle warnings
+]
+
+ignore = [
+    "TC001",   # Keep application-domain imports explicit at runtime.
+    "TRY003",  # Allow concise built-in exceptions for local validation.
+]
+
+fixable = ["ALL"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["backend"]
+combine-as-imports = true
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 6
+max-branches = 12
+max-returns = 6
+max-statements = 50
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "INP001",  # Tests are not Python packages
+    "PLR2004", # Magic values are acceptable in test assertions
+    "S101",    # assert is expected in tests
+    "S105",    # Deterministic fake secrets are acceptable in tests
+    "S106",    # Test credentials are deterministic fixtures, not real secrets
+    "S107",    # Fake secret defaults are acceptable in test helpers
+]
+
+"experiments/**/*.py" = [
+    "T201",  # Allow print() in experimental scripts
+    "N999",  # Allow numeric prefixes in experimental script filenames
+]
+
+#"migrations/**/*.py" = [
+#    "INP001",  # Alembic migrations are not Python packages
+#]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+docstring-code-format = true
+
+# -----------------------------------------------------------------------------
+# Pyright
+# -----------------------------------------------------------------------------
+
+[tool.pyright]
+include = [
+    "src",
+    "tests",
+#    "migrations/env.py",
+]
+exclude = [
+    ".venv",
+]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.13"
+typeCheckingMode = "strict"
+useLibraryCodeForTypes = true
+reportMissingTypeStubs = "warning"
+reportUnnecessaryTypeIgnoreComment = "error"
+reportUnnecessaryCast = "error"
+reportUnnecessaryComparison = "error"
+reportUnnecessaryContains = "error"
+reportUnnecessaryIsInstance = "error"
+reportUnusedCallResult = "error"
+
+# -----------------------------------------------------------------------------
+# Pytest & Coverage
+# -----------------------------------------------------------------------------
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = [
+    "tests",
+]
+addopts = [
+    "--import-mode=importlib",
+    "--strict-config",
+    "--strict-markers",
+    "--showlocals",
+    "--tb=short",
+    "-ra",
+]
+xfail_strict = true
+filterwarnings = [
+    "error",
+]
+markers = [
+    "unit: deterministic tests without external systems",
+    "integration: tests requiring infrastructure or external dependencies",
+]
+
+[tool.coverage.run]
+branch = true
+source = [
+    "backend",
+]
+data_file = "build/coverage/.coverage"
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+precision = 2
+fail_under = 80
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "if __name__ == [\"']__main__[\"']:",
+    "raise NotImplementedError",
+    "@overload",
+]
+
+[tool.coverage.xml]
+output = "build/coverage/coverage.xml"

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+.angular/
+.cache/
+.husky/_/
+pnpm-lock.yaml

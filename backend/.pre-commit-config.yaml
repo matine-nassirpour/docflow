@@ -1,0 +1,51 @@
+minimum_pre_commit_version: "4.6.2"
+
+default_stages:
+  - pre-commit
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args:
+          - --maxkb=1000
+
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-symlinks
+      - id: check-toml
+      - id: check-yaml
+      - id: end-of-file-fixer
+
+      - id: mixed-line-ending
+        args:
+          - --fix=lf
+
+      - id: trailing-whitespace
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff lint
+        entry: uv run --project backend --locked ruff check --fix
+        language: system
+        files: ^backend/
+        types:
+          - python
+
+      - id: ruff-format
+        name: Ruff format
+        entry: uv run --project backend --locked ruff format
+        language: system
+        files: ^backend/
+        types:
+          - python
+
+      - id: detect-secrets
+        name: Detect secrets
+        entry: uv run --project backend --locked detect-secrets-hook --baseline backend/.secrets.baseline
+        language: system
+        types:
+          - text
+        exclude: ^(backend/uv\.lock|backend/\.secrets\.baseline|frontend/pnpm-lock\.yaml)$

@@ -1,0 +1,9 @@
+set -e
+
+echo "=== Repository pre-commit checks ==="
+uv run --project backend --locked pre-commit run \
+    --config backend/.pre-commit-config.yaml \
+    --hook-stage pre-commit
+
+echo "=== Frontend staged files ==="
+pnpm --dir frontend exec lint-staged

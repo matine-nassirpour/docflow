@@ -1,0 +1,70 @@
+.DEFAULT_GOAL := default
+
+.PHONY: default sync lint lint-fix format format-check \
+        typecheck test-unit coverage secrets secrets-audit \
+        audit check hooks
+
+default: ## List available tasks
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+# ---------------------------------------------------------------------------
+# Dependencies
+# ---------------------------------------------------------------------------
+
+sync: ## Synchronize dependencies
+	uv sync --locked
+
+# ---------------------------------------------------------------------------
+# Code quality
+# ---------------------------------------------------------------------------
+
+lint: ## Check code with Ruff
+	uv run --locked ruff check .
+
+lint-fix: ## Check and fix code with Ruff
+	uv run --locked ruff check --fix .
+
+format: ## Format code with Ruff
+	uv run --locked ruff format .
+
+format-check: ## Check code formatting
+	uv run --locked ruff format --check .
+
+typecheck: ## Check types with Pyright
+	uv run --locked pyright
+
+# ---------------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------------
+
+test-unit: ## Run unit tests
+	uv run --locked pytest -m unit
+
+coverage: ## Run tests with coverage
+	uv run --locked pytest --cov --cov-report=term-missing
+
+# ---------------------------------------------------------------------------
+# Security
+# ---------------------------------------------------------------------------
+
+secrets: ## Check repository for new secrets
+	cd .. && uv run --project backend --locked pre-commit run --config backend/.pre-commit-config.yaml detect-secrets --all-files
+
+secrets-audit: ## Audit the secrets baseline
+	cd .. && uv run --project backend --locked detect-secrets audit backend/.secrets.baseline
+
+audit: ## Audit dependencies for vulnerabilities
+	uv run --locked pip-audit
+
+# ---------------------------------------------------------------------------
+# Validation
+# ---------------------------------------------------------------------------
+
+check: lint format-check typecheck coverage ## Run all deterministic code quality checks
+
+# ---------------------------------------------------------------------------
+# Pre-commit
+# ---------------------------------------------------------------------------
+
+hooks: ## Run repository pre-commit hooks
+	cd .. && uv run --project backend --locked pre-commit run --config backend/.pre-commit-config.yaml --all-files
