@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := default
 
 .PHONY: default sync lint lint-fix format format-check \
-        typecheck test-unit coverage secrets secrets-audit \
+        typecheck test-unit test-integration coverage secrets secrets-audit \
         audit check hooks
 
 default: ## List available tasks
@@ -39,6 +39,9 @@ typecheck: ## Check types with Pyright
 
 test-unit: ## Run unit tests
 	uv run --locked pytest -m unit
+
+test-integration: ## Run PostgreSQL integration tests
+	uv run --locked pytest -m integration
 
 coverage: ## Run tests with coverage
 	uv run --locked pytest --cov --cov-report=term-missing

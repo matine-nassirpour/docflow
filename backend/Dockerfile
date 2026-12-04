@@ -26,6 +26,9 @@ RUN uv sync \
     --no-dev \
     --no-editable
 
+COPY alembic.ini ./
+COPY migrations/ ./migrations/
+
 RUN groupadd --system app \
     && useradd --system --gid app --no-create-home app
 

@@ -2,8 +2,6 @@
 
 Distributed asynchronous document processing platform built with Python, FastAPI, Angular, Celery, RabbitMQ, Redis, and Docker.
 
----
-
 ## Overview
 
 DocFlow is a full-stack technical portfolio project designed to demonstrate the implementation of a reliable asynchronous document processing workflow, from file upload and validation to distributed task execution, result retrieval, and monitoring.
@@ -11,8 +9,6 @@ DocFlow is a full-stack technical portfolio project designed to demonstrate the 
 The project follows a pragmatic modular monolithic architecture, with a single Python backend codebase shared by the REST API and background workers.
 
 The primary objective is to deliver a minimal, functional, tested, and reproducible MVP without unnecessary architectural complexity.
-
----
 
 ## MVP Scope
 
@@ -25,8 +21,6 @@ The primary objective is to deliver a minimal, functional, tested, and reproduci
 - Provide an Angular dashboard with reactive forms, routing, and state management.
 - Expose documented REST APIs with FastAPI and OpenAPI.
 - Provide automated tests, structured logging, monitoring, and reproducible containerized execution.
-
----
 
 ## Target Architecture
 
@@ -67,8 +61,6 @@ flowchart TD
 
 RabbitMQ acts as the message broker, Celery executes background tasks, Redis stores task results, and PostgreSQL serves as the persistent source of truth for processing history. FastAPI and Celery workers share the same application code and business logic.
 
----
-
 ## Technology Stack
 
 | Area | Configured or planned technologies |
@@ -83,8 +75,6 @@ RabbitMQ acts as the message broker, Celery executes background tasks, Redis sto
 | Security and Git hooks | pip-audit, detect-secrets, pre-commit, Husky, lint-staged |
 | Infrastructure and monitoring | Docker Compose, Nginx, Flower, structured logging |
 | Continuous integration | GitHub Actions |
-
----
 
 ## Repository Structure
 
@@ -101,8 +91,6 @@ docflow/
 │   └── pnpm-lock.yaml
 └── README.md
 ```
-
----
 
 ## Getting Started
 
@@ -166,8 +154,6 @@ pnpm --dir frontend run build
 
 The backend test suite and its coverage gate require implementation before the complete quality checks can pass. Dependency installation, builds, and test execution have not yet been validated for this initial snapshot.
 
----
-
 ## Design Principles
 
 - Modular monolith over microservices.
@@ -177,13 +163,9 @@ The backend test suite and its coverage gate require implementation before the c
 - Secure file handling and explicit error management.
 - Reproducible development environments with locked dependencies.
 
----
-
 ## Security and Limitations
 
 DocFlow is intended for local technical demonstration with synthetic documents. Authentication and production deployment are outside the initial MVP scope. Do not expose the application publicly or use it to process confidential documents.
-
----
 
 ## Author
 
