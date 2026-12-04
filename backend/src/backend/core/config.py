@@ -149,3 +149,25 @@ class CelerySettings(BaseSettings):
     def build_result_backend_url(self) -> str:
         """Build the Redis result backend connection URL."""
         return f"redis://{self.redis_host}:{self.redis_port}/{self.redis_db}"
+
+
+class ProcessingSettings(BaseSettings):
+    """Configurable document processing limits."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="PROCESSING_",
+        env_file="../.env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    max_excel_rows: int = Field(default=10_000, gt=0)
+    max_excel_columns: int = Field(default=256, gt=0)
+    max_excel_cells: int = Field(default=1_000_000, gt=0)
+
+    max_pdf_pages: int = Field(default=100, gt=0)
+    max_pdf_preview_chars: int = Field(default=5000, gt=0)
+    max_pdf_metadata_chars: int = Field(default=1000, gt=0)
+
+    max_image_pixels: int = Field(default=20_000_000, gt=0)
+    thumbnail_size: int = Field(default=256, gt=0, le=1024)

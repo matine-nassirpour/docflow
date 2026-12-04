@@ -28,3 +28,23 @@ class ArchiveLimitExceededError(DocumentValidationError):
 
 class InvalidStoragePathError(ValueError):
     """The provided storage key is invalid or unsafe."""
+
+
+class DocumentProcessingError(DocumentValidationError):
+    """Base exception for document processing rejections."""
+
+
+class InvalidDocumentError(DocumentProcessingError):
+    """The document cannot be processed as a supported format."""
+
+
+class ProcessingLimitExceededError(DocumentProcessingError):
+    """The document exceeds configured processing limits."""
+
+
+class EncryptedPdfError(DocumentProcessingError):
+    """Encrypted PDF documents are not supported."""
+
+
+class EmptyWorkbookError(DocumentProcessingError):
+    """The workbook does not contain any non-empty cells."""

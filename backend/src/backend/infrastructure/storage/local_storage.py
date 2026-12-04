@@ -31,6 +31,20 @@ STORAGE_KEY_PATTERN = re.compile(
     r"\.(xlsx|pdf|png|jpg|jpeg)"
 )
 
+THUMBNAIL_PREFIX = "thumbnail-"
+
+THUMBNAIL_KEY_PATTERN = re.compile(
+    r"thumbnail-"
+    r"[0-9a-f]{8}-"
+    r"[0-9a-f]{4}-"
+    r"[0-9a-f]{4}-"
+    r"[0-9a-f]{4}-"
+    r"[0-9a-f]{12}"
+    r"\.png"
+)
+
+IMAGE_EXTENSIONS = frozenset({".png", ".jpg", ".jpeg"})
+
 
 class LocalFileStorage:
     """Secure local storage for uploaded documents."""
@@ -119,4 +133,45 @@ class LocalFileStorage:
     def delete(self, storage_path: str) -> None:
         """Delete a stored document if it exists."""
         path = self.get_path(storage_path)
+        path.unlink(missing_ok=True)
+
+    def get_thumbnail_path(self, storage_path: str) -> Path:
+        """Resolve a generated thumbnail storage key."""
+        if THUMBNAIL_KEY_PATTERN.fullmatch(storage_path) is None:
+            raise InvalidStoragePathError("Invalid thumbnail storage key")
+
+        path = self._root / storage_path
+
+        if path.is_symlink():
+            raise InvalidStoragePathError(
+                "Symbolic links are not allowed in document storage"
+            )
+
+        return path
+
+    def save_thumbnail(
+        self,
+        document_storage_path: str,
+        content: bytes,
+    ) -> str:
+        """Atomically store a generated PNG thumbnail."""
+        source = self.get_path(document_storage_path)
+
+        if source.suffix not in IMAGE_EXTENSIONS:
+            raise InvalidStoragePathError("Thumbnails require an image document")
+
+        storage_key = f"{THUMBNAIL_PREFIX}{source.stem}.png"
+        destination = self.get_thumbnail_path(storage_key)
+
+        with TemporaryDirectory(dir=self._root) as directory:
+            temporary_path = Path(directory) / "thumbnail.tmp"
+            _ = temporary_path.write_bytes(content)
+            temporary_path.chmod(0o600)
+            _ = temporary_path.replace(destination)
+
+        return storage_key
+
+    def delete_thumbnail(self, storage_path: str) -> None:
+        """Delete a generated thumbnail if it exists."""
+        path = self.get_thumbnail_path(storage_path)
         path.unlink(missing_ok=True)

@@ -11,10 +11,14 @@ requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
     "celery[redis]>=5.7.0",
+    "defusedxml>=0.7.1",
     "fastapi>=0.165.1",
+    "openpyxl>=3.1.5",
+    "pillow>=13.0.0",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "pypdf>=7.2.0",
     "sqlalchemy>=2.1.9",
     "uvicorn>=0.55.0",
 ]
@@ -30,6 +34,7 @@ dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
+    "types-openpyxl>=3.1.5.20261204",
 ]
 
 [build-system]
@@ -137,7 +142,7 @@ docstring-code-format = true
 include = [
     "src",
     "tests",
-#    "migrations/env.py",
+    "migrations/env.py",
 ]
 exclude = [
     ".venv",
