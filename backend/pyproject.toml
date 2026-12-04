@@ -114,6 +114,7 @@ max-statements = 50
     "S105",    # Deterministic fake secrets are acceptable in tests
     "S106",    # Test credentials are deterministic fixtures, not real secrets
     "S107",    # Fake secret defaults are acceptable in test helpers
+    "S108",    # Hardcoded temporary paths are acceptable in test cases
 ]
 
 "migrations/**/*.py" = [

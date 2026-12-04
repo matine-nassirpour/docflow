@@ -30,7 +30,8 @@ COPY alembic.ini ./
 COPY migrations/ ./migrations/
 
 RUN groupadd --system app \
-    && useradd --system --gid app --no-create-home app
+    && useradd --system --gid app --no-create-home app \
+    && install -d -m 0700 -o app -g app /app/storage
 
 USER app
 

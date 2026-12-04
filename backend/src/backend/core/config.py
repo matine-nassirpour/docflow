@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
@@ -46,3 +48,36 @@ class DatabaseSettings(BaseSettings):
             port=self.port,
             database=self.db,
         )
+
+
+class StorageSettings(BaseSettings):
+    """Local document storage and upload validation settings."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="STORAGE_",
+        env_file="../.env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    root_path: Path = Path("var/docflow/storage")
+
+    max_upload_size_bytes: int = Field(
+        default=10 * 1024 * 1024,
+        gt=0,
+    )
+
+    max_xlsx_uncompressed_size_bytes: int = Field(
+        default=50 * 1024 * 1024,
+        gt=0,
+    )
+
+    max_xlsx_entries: int = Field(
+        default=2000,
+        gt=0,
+    )
+
+    chunk_size_bytes: int = Field(
+        default=64 * 1024,
+        gt=0,
+    )
