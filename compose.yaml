@@ -2,11 +2,13 @@ name: docflow
 
 services:
   backend:
+    image: docflow-backend
+
     build:
       context: ./backend
       dockerfile: Dockerfile
 
-    environment:
+    environment: &backend-environment
       DOCFLOW_APP_NAME: ${DOCFLOW_APP_NAME:-DocFlow}
       DOCFLOW_APP_VERSION: ${DOCFLOW_APP_VERSION:-0.1.0}
 
@@ -21,6 +23,16 @@ services:
       STORAGE_MAX_XLSX_UNCOMPRESSED_SIZE_BYTES: ${STORAGE_MAX_XLSX_UNCOMPRESSED_SIZE_BYTES:-52428800}
       STORAGE_MAX_XLSX_ENTRIES: ${STORAGE_MAX_XLSX_ENTRIES:-2000}
       STORAGE_CHUNK_SIZE_BYTES: ${STORAGE_CHUNK_SIZE_BYTES:-65536}
+
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS is required}
+
+      CELERY_BROKER_HOST: rabbitmq
+      CELERY_BROKER_PORT: "5672"
+      CELERY_REDIS_HOST: redis
+      CELERY_REDIS_PORT: "6379"
+      CELERY_REDIS_DB: ${CELERY_REDIS_DB:-0}
+      CELERY_RESULT_EXPIRES_SECONDS: ${CELERY_RESULT_EXPIRES_SECONDS:-3600}
 
     ports:
       - "127.0.0.1:8000:8000"
@@ -39,6 +51,48 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+  worker-1: &worker-defaults
+    image: docflow-backend
+    pull_policy: never
+
+    hostname: worker-1
+
+    environment: *backend-environment
+
+    command:
+      - celery
+      - -A
+      - backend.infrastructure.messaging.worker:app
+      - worker
+      - --loglevel=INFO
+      - --pool=prefork
+      - --concurrency=1
+      - --queues=documents
+      - --hostname=worker@%h
+
+    volumes:
+      - document_storage:/app/storage
+
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    healthcheck:
+      test: [
+        "CMD-SHELL",
+        'celery -A backend.infrastructure.messaging.worker:app inspect --timeout=5 --destination="worker@$$(hostname)" ping'
+      ]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+
+  worker-2:
+    <<: *worker-defaults
+    hostname: worker-2
 
   postgres:
     image: postgres:17-alpine

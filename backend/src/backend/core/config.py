@@ -1,4 +1,5 @@
 from pathlib import Path
+from urllib.parse import quote
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -81,3 +82,70 @@ class StorageSettings(BaseSettings):
         default=64 * 1024,
         gt=0,
     )
+
+
+class CelerySettings(BaseSettings):
+    """RabbitMQ broker and Redis result backend configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="CELERY_",
+        env_file="../.env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    broker_host: str = "localhost"
+
+    broker_port: int = Field(
+        default=5672,
+        ge=1,
+        le=65535,
+    )
+
+    broker_user: str = Field(
+        default="docflow",
+        validation_alias="RABBITMQ_DEFAULT_USER",
+    )
+
+    broker_password: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias="RABBITMQ_DEFAULT_PASS",
+    )
+
+    redis_host: str = "localhost"
+
+    redis_port: int = Field(
+        default=6379,
+        ge=1,
+        le=65535,
+    )
+
+    redis_db: int = Field(
+        default=0,
+        ge=0,
+        le=15,
+    )
+
+    result_expires_seconds: int = Field(
+        default=3600,
+        gt=0,
+    )
+
+    def build_broker_url(self) -> str:
+        """Build the RabbitMQ AMQP connection URL."""
+        password = self.broker_password.get_secret_value()
+
+        if not password:
+            raise ValueError("RABBITMQ_DEFAULT_PASS must be configured")
+
+        username = quote(self.broker_user, safe="")
+        encoded_password = quote(password, safe="")
+
+        return (
+            f"amqp://{username}:{encoded_password}"
+            f"@{self.broker_host}:{self.broker_port}/%2F"
+        )
+
+    def build_result_backend_url(self) -> str:
+        """Build the Redis result backend connection URL."""
+        return f"redis://{self.redis_host}:{self.redis_port}/{self.redis_db}"
