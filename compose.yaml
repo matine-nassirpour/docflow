@@ -86,6 +86,8 @@ services:
       - document_storage:/app/storage
 
     depends_on:
+      postgres:
+        condition: service_healthy
       rabbitmq:
         condition: service_healthy
       redis:
@@ -100,6 +102,8 @@ services:
       timeout: 10s
       retries: 5
       start_period: 15s
+
+    stop_grace_period: 130s
 
   worker-2:
     <<: *worker-defaults

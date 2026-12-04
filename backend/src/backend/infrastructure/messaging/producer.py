@@ -7,9 +7,14 @@ from backend.infrastructure.messaging.celery_app import (
     QUEUE_NAME,
     ROUTING_KEY,
 )
+from backend.infrastructure.messaging.document_tasks import (
+    PROCESS_DOCUMENT_TASK_NAME,
+)
 from backend.infrastructure.messaging.tasks import PROBE_TASK_NAME
 
 if TYPE_CHECKING:
+    from uuid import UUID
+
     from celery import Celery
 
 
@@ -31,3 +36,18 @@ def publish_probe(
     )
 
     return result.id
+
+
+def publish_job(
+    application: Celery,
+    job_id: UUID,
+) -> None:
+    """Publish a persistent job using its stable task identifier."""
+    _ = application.send_task(
+        PROCESS_DOCUMENT_TASK_NAME,
+        task_id=str(job_id),
+        kwargs={"job_id": str(job_id)},
+        queue=QUEUE_NAME,
+        exchange=EXCHANGE_NAME,
+        routing_key=ROUTING_KEY,
+    )

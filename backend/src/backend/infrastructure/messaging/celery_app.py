@@ -1,7 +1,13 @@
 from celery import Celery
 from kombu import Exchange, Queue
 
+from backend.application.jobs.lifecycle import MAX_RETRIES
 from backend.core.config import CelerySettings
+from backend.domain.exceptions import RetryableJobError
+from backend.infrastructure.messaging.document_tasks import (
+    PROCESS_DOCUMENT_TASK_NAME,
+    run_document_job,
+)
 from backend.infrastructure.messaging.tasks import (
     PROBE_TASK_NAME,
     run_probe,
@@ -10,6 +16,11 @@ from backend.infrastructure.messaging.tasks import (
 EXCHANGE_NAME = "docflow"
 QUEUE_NAME = "documents"
 ROUTING_KEY = "documents"
+
+SOFT_TIME_LIMIT_SECONDS = 100
+HARD_TIME_LIMIT_SECONDS = 120
+RETRY_BACKOFF_SECONDS = 2
+RETRY_BACKOFF_MAX_SECONDS = 8
 
 
 def create_celery_app(settings: CelerySettings) -> Celery:
@@ -57,6 +68,14 @@ def create_celery_app(settings: CelerySettings) -> Celery:
         worker_send_task_events=True,
         task_send_sent_event=True,
         broker_connection_retry_on_startup=True,
+        broker_transport_options={"confirm_publish": True},
+        task_publish_retry=True,
+        task_publish_retry_policy={
+            "max_retries": 3,
+            "interval_start": 0.2,
+            "interval_step": 0.2,
+            "interval_max": 1.0,
+        },
         timezone="UTC",
         enable_utc=True,
     )
@@ -66,5 +85,21 @@ def create_celery_app(settings: CelerySettings) -> Celery:
         shared=False,
         lazy=False,
     )(run_probe)
+
+    _ = application.task(
+        name=PROCESS_DOCUMENT_TASK_NAME,
+        shared=False,
+        lazy=False,
+        acks_late=True,
+        reject_on_worker_lost=True,
+        acks_on_timeout=False,
+        autoretry_for=(RetryableJobError,),
+        max_retries=MAX_RETRIES,
+        retry_backoff=RETRY_BACKOFF_SECONDS,
+        retry_backoff_max=RETRY_BACKOFF_MAX_SECONDS,
+        retry_jitter=False,
+        soft_time_limit=SOFT_TIME_LIMIT_SECONDS,
+        time_limit=HARD_TIME_LIMIT_SECONDS,
+    )(run_document_job)
 
     return application

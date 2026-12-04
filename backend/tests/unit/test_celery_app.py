@@ -7,6 +7,9 @@ from backend.infrastructure.messaging.celery_app import (
     ROUTING_KEY,
     create_celery_app,
 )
+from backend.infrastructure.messaging.document_tasks import (
+    PROCESS_DOCUMENT_TASK_NAME,
+)
 from backend.infrastructure.messaging.tasks import (
     PROBE_TASK_NAME,
 )
@@ -64,7 +67,7 @@ def test_celery_routing_configuration(
         assert application.conf.task_default_exchange == EXCHANGE_NAME
         assert application.conf.task_default_exchange_type == "direct"
         assert application.conf.task_default_routing_key == ROUTING_KEY
-        assert not (application.conf.task_create_missing_queues)
+        assert not application.conf.task_create_missing_queues
 
 
 def test_celery_serialization_configuration(
@@ -99,3 +102,17 @@ def test_probe_task_is_registered(
 ) -> None:
     with create_celery_app(settings) as application:
         assert PROBE_TASK_NAME in application.tasks
+
+
+def test_document_task_is_registered(
+    settings: CelerySettings,
+) -> None:
+    with create_celery_app(settings) as application:
+        assert PROCESS_DOCUMENT_TASK_NAME in application.tasks
+
+
+def test_publisher_confirm_is_enabled(
+    settings: CelerySettings,
+) -> None:
+    with create_celery_app(settings) as application:
+        assert application.conf.broker_transport_options == {"confirm_publish": True}

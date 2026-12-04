@@ -48,3 +48,24 @@ class EncryptedPdfError(DocumentProcessingError):
 
 class EmptyWorkbookError(DocumentProcessingError):
     """The workbook does not contain any non-empty cells."""
+
+
+class JobNotFoundError(LookupError):
+    """The requested processing job does not exist."""
+
+
+class InvalidJobStateError(ValueError):
+    """The requested operation is not allowed for this job."""
+
+
+class RetryableJobError(RuntimeError):
+    """A temporary processing failure requires another attempt."""
+
+
+class JobPublicationError(RuntimeError):
+    """The processing job was persisted but publication is unconfirmed."""
+
+    def __init__(self, job_id: str) -> None:
+        self.job_id = job_id
+
+        super().__init__(f"Publication unconfirmed for job {job_id}")

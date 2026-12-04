@@ -1,8 +1,10 @@
 .DEFAULT_GOAL := default
 
-.PHONY: default sync lint lint-fix format format-check \
-        typecheck test-unit test-integration test-celery coverage secrets secrets-audit \
-        audit check hooks
+.PHONY: default sync \
+		lint lint-fix format format-check typecheck \
+        test-unit test-integration test-celery test-lifecycle test-workflow coverage \
+        secrets secrets-audit audit \
+        check hooks
 
 default: ## List available tasks
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -45,6 +47,12 @@ test-integration: ## Run infrastructure integration tests
 
 test-celery: ## Run distributed Celery integration tests
 	uv run --locked pytest tests/integration/test_celery_integration.py -v
+
+test-lifecycle: ## Run persistent job lifecycle integration tests
+	uv run --locked pytest tests/integration/test_job_processing.py -v
+
+test-workflow: ## Run distributed document workflow tests
+	uv run --locked pytest tests/integration/test_workflow_e2e.py -v
 
 coverage: ## Run tests with coverage
 	uv run --locked pytest --cov --cov-report=term-missing
