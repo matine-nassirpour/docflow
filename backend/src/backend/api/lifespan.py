@@ -10,14 +10,20 @@ from backend.application.jobs.submission import JobSubmissionService
 from backend.core.config import (
     CelerySettings,
     DatabaseSettings,
+    ObservabilitySettings,
     StorageSettings,
 )
+from backend.core.logging import configure_logging
 from backend.infrastructure.database.session import (
     create_database_engine,
     create_session_factory,
 )
 from backend.infrastructure.messaging.celery_app import create_celery_app
 from backend.infrastructure.messaging.producer import publish_job
+from backend.infrastructure.monitoring.readiness import (
+    ReadinessService,
+    create_readiness_service,
+)
 from backend.infrastructure.storage.local_storage import LocalFileStorage
 
 if TYPE_CHECKING:
@@ -33,6 +39,7 @@ class ApplicationResources:
     submission: JobSubmissionService
     queries: JobQueryService
     storage: LocalFileStorage
+    readiness: ReadinessService
 
 
 @asynccontextmanager
@@ -40,14 +47,27 @@ async def lifespan(
     application: FastAPI,
 ) -> AsyncGenerator[None]:
     """Initialize and release application infrastructure."""
-    engine = create_database_engine(DatabaseSettings())
+    configure_logging("api")
+
+    database_settings = DatabaseSettings()
+    celery_settings = CelerySettings()
+    storage_settings = StorageSettings()
+
+    engine = create_database_engine(database_settings)
 
     try:
         sessions = create_session_factory(engine)
 
-        storage = LocalFileStorage(StorageSettings())
+        storage = LocalFileStorage(storage_settings)
 
-        with create_celery_app(CelerySettings()) as celery_app:
+        readiness = create_readiness_service(
+            database_settings,
+            celery_settings,
+            storage_settings,
+            ObservabilitySettings(),
+        )
+
+        with create_celery_app(celery_settings) as celery_app:
             resources = ApplicationResources(
                 submission=JobSubmissionService(
                     sessions,
@@ -56,6 +76,7 @@ async def lifespan(
                 ),
                 queries=JobQueryService(sessions),
                 storage=storage,
+                readiness=readiness,
             )
 
             application.state.resources = resources

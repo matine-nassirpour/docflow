@@ -76,6 +76,14 @@ class JobSubmissionService:
                 self._cleanup_document(stored.storage_path)
             raise
 
+        logger.info(
+            "Document and job persisted",
+            extra={
+                "job_id": str(job_id),
+                "job_status": JobStatus.QUEUED.value,
+            },
+        )
+
         self._dispatch(job_id)
 
         return job_id
@@ -108,6 +116,14 @@ class JobSubmissionService:
             )
 
             if existing is not None:
+                logger.info(
+                    "Existing retry job returned",
+                    extra={
+                        "job_id": str(existing.id),
+                        "parent_job_id": str(parent_job_id),
+                    },
+                )
+
                 return existing.id
 
             job = self._create_job(
@@ -117,6 +133,15 @@ class JobSubmissionService:
             )
 
             job_id = job.id
+
+        logger.info(
+            "Manual retry job persisted",
+            extra={
+                "job_id": str(job_id),
+                "parent_job_id": str(parent_job_id),
+                "job_status": JobStatus.QUEUED.value,
+            },
+        )
 
         self._dispatch(job_id)
 
@@ -137,6 +162,11 @@ class JobSubmissionService:
                 raise InvalidJobStateError(
                     "Processing job has an invalid task identifier"
                 )
+
+        logger.info(
+            "Job republication requested",
+            extra={"job_id": str(job_id)},
+        )
 
         self._dispatch(job_id)
 

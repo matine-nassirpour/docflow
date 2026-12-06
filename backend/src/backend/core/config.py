@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 from urllib.parse import quote
 
 from pydantic import Field, SecretStr
@@ -171,3 +172,28 @@ class ProcessingSettings(BaseSettings):
 
     max_image_pixels: int = Field(default=20_000_000, gt=0)
     thumbnail_size: int = Field(default=256, gt=0, le=1024)
+
+
+class ObservabilitySettings(BaseSettings):
+    """Logging and infrastructure monitoring configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="OBSERVABILITY_",
+        env_file="../.env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    log_level: Literal[
+        "DEBUG",
+        "INFO",
+        "WARNING",
+        "ERROR",
+        "CRITICAL",
+    ] = "INFO"
+
+    readiness_timeout_seconds: int = Field(
+        default=3,
+        ge=1,
+        le=10,
+    )

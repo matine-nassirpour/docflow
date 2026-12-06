@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from time import perf_counter
 from typing import TYPE_CHECKING
 
 from pydantic import JsonValue, TypeAdapter
@@ -78,12 +79,54 @@ class JobProcessingService:
                 job, document = self._claim(session, job_id)
 
             if document is None:
+                logger.info(
+                    "Job resolved without new processing attempt",
+                    extra={
+                        "job_id": str(job.id),
+                        "job_status": job.status.value,
+                        "attempt_count": job.attempt_count,
+                        "error_code": job.error_code,
+                    },
+                )
+
                 return job.status
+
+            logger.info(
+                "Job attempt claimed",
+                extra={
+                    "job_id": str(job.id),
+                    "document_id": str(document.id),
+                    "job_status": job.status.value,
+                    "attempt_count": job.attempt_count,
+                },
+            )
+
+            started = perf_counter()
 
             outcome = self._execute(document, job)
 
             with session.begin():
                 self._apply_outcome(job, outcome)
+
+            duration_ms = round(
+                (perf_counter() - started) * 1000,
+                3,
+            )
+
+            logger.log(
+                logging.INFO
+                if outcome.status == JobStatus.SUCCEEDED
+                else logging.WARNING,
+                "Job outcome persisted",
+                extra={
+                    "job_id": str(job.id),
+                    "document_id": str(document.id),
+                    "job_status": outcome.status.value,
+                    "attempt_count": job.attempt_count,
+                    "duration_ms": duration_ms,
+                    "error_code": outcome.error_code,
+                },
+            )
 
             if outcome.status == JobStatus.RETRYING:
                 raise RetryableJobError("Temporary document processing failure")

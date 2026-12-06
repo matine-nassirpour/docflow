@@ -9,8 +9,11 @@ from backend.infrastructure.database.session import create_database_engine
 
 config = context.config
 
-if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+if config.config_file_name is not None and config.attributes.get("connection") is None:
+    fileConfig(
+        config.config_file_name,
+        disable_existing_loggers=False,
+    )
 
 target_metadata = Base.metadata
 

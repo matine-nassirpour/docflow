@@ -5,6 +5,7 @@ from fastapi import FastAPI
 
 from backend.api.errors import register_exception_handlers
 from backend.api.lifespan import lifespan
+from backend.api.middleware import RequestMonitoringMiddleware
 from backend.api.routes.documents import router as documents_router
 from backend.api.routes.health import router as health_router
 from backend.api.routes.jobs import router as jobs_router
@@ -41,6 +42,8 @@ def create_app(
     )
 
     register_exception_handlers(application)
+
+    application.add_middleware(RequestMonitoringMiddleware)
 
     application.include_router(health_router)
 

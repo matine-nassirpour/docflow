@@ -66,6 +66,8 @@ def create_celery_app(settings: CelerySettings) -> Celery:
         worker_prefetch_multiplier=1,
         worker_concurrency=1,
         worker_send_task_events=True,
+        worker_hijack_root_logger=False,
+        worker_log_color=False,
         task_send_sent_event=True,
         broker_connection_retry_on_startup=True,
         broker_transport_options={"confirm_publish": True},

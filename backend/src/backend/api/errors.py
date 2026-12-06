@@ -10,6 +10,7 @@ from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
 
 from backend.api.schemas.errors import ErrorResponse
+from backend.core.logging import normalize_identifier
 from backend.domain.exceptions import (
     ArchiveLimitExceededError,
     DocumentValidationError,
@@ -179,18 +180,26 @@ async def handle_http_error(
 
 
 async def handle_unexpected_error(
-    _request: Request,
+    request: Request,
     exc: Exception,
 ) -> JSONResponse:
+    request_id = normalize_identifier(getattr(request.state, "request_id", None))
+
     logger.error(
         "Unexpected API error",
-        extra={"error_type": type(exc).__name__},
+        extra={
+            "request_id": request_id,
+            "error_type": type(exc).__name__,
+        },
     )
+
+    headers = {"X-Request-ID": request_id} if request_id is not None else None
 
     return error_response(
         500,
         "INTERNAL_ERROR",
         "An unexpected internal error occurred",
+        headers=headers,
     )
 
 

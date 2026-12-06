@@ -3,7 +3,8 @@
 .PHONY: help up down build restart ps logs \
         backend-dev backend-check \
         db-migrate db-current db-check \
-        workers-status workers-logs workers-queues
+        workers-status workers-logs workers-queues \
+        readiness flower-logs
 
 help: ## List available tasks
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -68,3 +69,15 @@ workers-logs: ## Follow Celery worker logs
 workers-queues: ## Inspect Celery worker queues
 	docker compose exec backend celery \
 		-A backend.infrastructure.messaging.worker:app inspect active_queues
+
+# ---------------------------------------------------------------------------
+# Observability
+# ---------------------------------------------------------------------------
+
+readiness: ## Check backend infrastructure readiness
+	curl --fail-with-body --silent --show-error \
+		http://127.0.0.1:8000/health/ready
+	@echo
+
+flower-logs: ## Follow Flower monitoring logs
+	docker compose logs --follow flower

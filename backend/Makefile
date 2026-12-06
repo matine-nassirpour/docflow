@@ -2,7 +2,7 @@
 
 .PHONY: default sync \
 		lint lint-fix format format-check typecheck \
-        test-unit test-integration test-celery test-lifecycle test-workflow coverage \
+        test-unit test-integration test-celery test-lifecycle test-workflow test-api test-observability coverage \
         secrets secrets-audit audit \
         check hooks
 
@@ -59,6 +59,14 @@ test-api: ## Run REST API unit and integration tests
 		tests/unit/test_api.py \
 		tests/integration/test_api_queries.py \
 		tests/integration/test_api_workflow.py \
+		-v
+
+test-observability: ## Run observability unit and integration tests
+	uv run --locked pytest \
+		tests/unit/test_logging.py \
+		tests/unit/test_request_middleware.py \
+		tests/unit/test_readiness.py \
+		tests/integration/test_observability.py \
 		-v
 
 coverage: ## Run tests with coverage

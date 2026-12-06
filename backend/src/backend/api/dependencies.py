@@ -5,6 +5,7 @@ from fastapi import Depends, Request
 from backend.api.lifespan import ApplicationResources
 from backend.application.jobs.queries import JobQueryService
 from backend.application.jobs.submission import JobSubmissionService
+from backend.infrastructure.monitoring.readiness import ReadinessService
 from backend.infrastructure.storage.local_storage import LocalFileStorage
 
 
@@ -63,4 +64,17 @@ type QueryDependency = Annotated[
 type StorageDependency = Annotated[
     LocalFileStorage,
     Depends(get_storage),
+]
+
+
+def get_readiness_service(
+    resources: ResourcesDependency,
+) -> ReadinessService:
+    """Provide the infrastructure readiness service."""
+    return resources.readiness
+
+
+type ReadinessDependency = Annotated[
+    ReadinessService,
+    Depends(get_readiness_service),
 ]

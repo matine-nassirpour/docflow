@@ -1,6 +1,10 @@
+import json
+import shutil
+import subprocess
 from io import BytesIO
 from pathlib import Path
 from time import monotonic, sleep
+from typing import cast
 from uuid import UUID, uuid4
 
 import httpx2
@@ -49,6 +53,98 @@ def wait_for_completion(
     raise TimeoutError(f"Job {job_id} did not complete")
 
 
+def read_distributed_logs() -> list[dict[str, object]]:
+    """Read recent structured events from the API and workers."""
+    docker = shutil.which("docker")
+    assert docker is not None, "Docker CLI is required"
+
+    repository = Path(__file__).resolve().parents[3]
+
+    completed = subprocess.run(  # noqa: S603
+        [
+            docker,
+            "compose",
+            "logs",
+            "--no-color",
+            "--no-log-prefix",
+            "--since",
+            "2m",
+            "backend",
+            "worker-1",
+            "worker-2",
+        ],
+        cwd=repository,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=15,
+    )
+
+    events: list[dict[str, object]] = []
+
+    for line in completed.stdout.splitlines():
+        try:
+            payload: object = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+
+        if isinstance(payload, dict):
+            events.append(cast("dict[str, object]", payload))
+
+    return events
+
+
+def assert_distributed_correlation(
+    job_id: UUID,
+    request_id: str,
+) -> None:
+    """Verify HTTP correlation across real Docker processes."""
+    expected = {
+        "Document and job persisted",
+        "Job task published",
+        "Document task started",
+        "Job attempt claimed",
+        "Job outcome persisted",
+        "Document task completed",
+    }
+
+    deadline = monotonic() + 15
+    identifier = str(job_id)
+
+    while monotonic() < deadline:
+        events = read_distributed_logs()
+
+        correlated = [
+            event
+            for event in events
+            if event.get("job_id") == identifier
+            and event.get("request_id") == request_id
+        ]
+
+        messages = {event.get("message") for event in correlated}
+
+        if expected.issubset(messages):
+            assert any(event.get("service") == "api" for event in correlated)
+
+            assert any(
+                event.get("service") == "celery-worker"
+                and event.get("task_id") == identifier
+                for event in correlated
+            )
+
+            assert any(
+                event.get("message") == "Job outcome persisted"
+                and event.get("job_status") == "SUCCEEDED"
+                for event in correlated
+            )
+
+            return
+
+        sleep(0.25)
+
+    pytest.fail(f"Distributed correlation events missing for job {job_id}")
+
+
 def test_real_http_image_workflow(
     tmp_path: Path,
 ) -> None:
@@ -73,6 +169,10 @@ def test_real_http_image_workflow(
 
         job_id = UUID(upload.json()["job_id"])
 
+        request_id = upload.headers["X-Request-ID"]
+
+        assert str(UUID(request_id)) == request_id
+
         detail = wait_for_completion(
             client,
             job_id,
@@ -84,6 +184,11 @@ def test_real_http_image_workflow(
             "worker-1",
             "worker-2",
         }
+
+        assert_distributed_correlation(
+            job_id,
+            request_id,
+        )
 
         thumbnail_url = detail["thumbnail_url"]
         assert isinstance(thumbnail_url, str)
