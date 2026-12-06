@@ -54,6 +54,13 @@ test-lifecycle: ## Run persistent job lifecycle integration tests
 test-workflow: ## Run distributed document workflow tests
 	uv run --locked pytest tests/integration/test_workflow_e2e.py -v
 
+test-api: ## Run REST API unit and integration tests
+	uv run --locked pytest \
+		tests/unit/test_api.py \
+		tests/integration/test_api_queries.py \
+		tests/integration/test_api_workflow.py \
+		-v
+
 coverage: ## Run tests with coverage
 	uv run --locked pytest --cov --cov-report=term-missing
 
