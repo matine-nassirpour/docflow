@@ -1,0 +1,60 @@
+<h2>Image processing result</h2>
+
+<dl class="metadata">
+  <div>
+    <dt>Image format</dt>
+    <dd>{{ result().format }}</dd>
+  </div>
+
+  <div>
+    <dt>Original dimensions</dt>
+    <dd>{{ result().width }} × {{ result().height }} px</dd>
+  </div>
+
+  <div>
+    <dt>Color mode</dt>
+    <dd>{{ result().mode }}</dd>
+  </div>
+
+  <div>
+    <dt>Thumbnail dimensions</dt>
+    <dd>{{ result().thumbnail_width }} × {{ result().thumbnail_height }} px</dd>
+  </div>
+</dl>
+
+<h2>Generated thumbnail</h2>
+
+@if (!thumbnailAvailable()) {
+  <p>No thumbnail is available for this job.</p>
+} @else {
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading thumbnail" />
+    <p role="status">Loading thumbnail…</p>
+  }
+
+  @if (error(); as currentError) {
+    <div class="error-panel" role="alert">
+      <p>{{ currentError.message }}</p>
+
+      @if (currentError.requestId) {
+        <p class="identifier">Request ID: {{ currentError.requestId }}</p>
+      }
+    </div>
+  }
+
+  @if (thumbnail(); as source) {
+    <div class="thumbnail-container">
+      <img
+        [src]="source"
+        [width]="result().thumbnail_width"
+        [height]="result().thumbnail_height"
+        alt="Generated document thumbnail"
+        (error)="handleImageError()"
+      />
+    </div>
+  }
+
+  <button mat-stroked-button type="button" [disabled]="loading()" (click)="reloadThumbnail()">
+    Reload thumbnail
+  </button>
+}

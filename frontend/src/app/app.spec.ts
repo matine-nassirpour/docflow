@@ -9,6 +9,7 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { DocflowApi } from './core/api/docflow-api';
 import type { JobPage, JobStats } from './core/models/job';
+import { makeJob } from './features/jobs/job-test-data';
 
 const READY_REPORT = {
   status: 'ready',
@@ -58,6 +59,15 @@ describe('App', () => {
 
     vi.spyOn(api, 'listJobs').mockReturnValue(of(EMPTY_PAGE));
     vi.spyOn(api, 'getStats').mockReturnValue(of(EMPTY_STATS));
+
+    vi.spyOn(api, 'getJob').mockImplementation((jobId) =>
+      of(
+        makeJob('SUCCEEDED', {
+          id: jobId,
+          celery_task_id: jobId,
+        }),
+      ),
+    );
   });
 
   afterEach(() => {

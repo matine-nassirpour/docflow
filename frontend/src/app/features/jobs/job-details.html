@@ -1,0 +1,290 @@
+<div class="page-heading">
+  <div>
+    <h1>Job details</h1>
+    <p>Inspect a persistent processing job and its document result.</p>
+  </div>
+
+  <div class="page-actions">
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="checking() || action() !== null"
+      (click)="refresh()"
+    >
+      Refresh job
+    </button>
+
+    <a mat-button routerLink="/dashboard">Back to dashboard</a>
+  </div>
+</div>
+
+<p class="identifier">{{ jobId() }}</p>
+
+@if (polling()) {
+  <p class="polling-message" role="status">Automatic refresh every 2 seconds.</p>
+}
+
+@if (checking() && !job()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading job details" />
+  <p role="status">Loading processing job…</p>
+}
+
+@if (loadError(); as error) {
+  <div class="error-panel" role="alert">
+    <strong>Unable to load job details.</strong>
+    <p>{{ error.message }}</p>
+    <p>Error code: {{ error.code }}</p>
+
+    @if (error.requestId) {
+      <p class="identifier">Request ID: {{ error.requestId }}</p>
+    }
+
+    @if (job()) {
+      <p>The information below is from the last successful refresh.</p>
+    }
+
+    <button mat-button type="button" (click)="refresh()">Try again</button>
+  </div>
+}
+
+@if (job(); as current) {
+  <div class="details-grid">
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Document and job information</mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content>
+        <div class="document-heading">
+          <h2 class="filename">{{ current.document.original_filename }}</h2>
+          <app-job-status [status]="current.status" />
+        </div>
+
+        <dl class="metadata">
+          <div>
+            <dt>Document type</dt>
+            <dd>{{ current.document.document_type }}</dd>
+          </div>
+
+          <div>
+            <dt>File size</dt>
+            <dd>{{ current.document.size_bytes | fileSize }}</dd>
+          </div>
+
+          <div>
+            <dt>MIME type</dt>
+            <dd>{{ current.document.mime_type }}</dd>
+          </div>
+
+          <div>
+            <dt>Worker</dt>
+            <dd>{{ current.worker_name ?? 'Not assigned' }}</dd>
+          </div>
+
+          <div>
+            <dt>Attempts</dt>
+            <dd>{{ current.attempt_count }}</dd>
+          </div>
+
+          <div>
+            <dt>Last attempt duration</dt>
+            <dd>
+              @if (current.duration_ms !== null) {
+                {{ current.duration_ms | number }} ms
+              } @else {
+                —
+              }
+            </dd>
+          </div>
+
+          <div>
+            <dt>Document ID</dt>
+            <dd class="identifier">{{ current.document.id }}</dd>
+          </div>
+
+          <div>
+            <dt>Celery task ID</dt>
+            <dd class="identifier">{{ current.celery_task_id ?? '—' }}</dd>
+          </div>
+
+          <div>
+            <dt>Document created</dt>
+            <dd>{{ current.document.created_at | date: 'medium' }}</dd>
+          </div>
+
+          @if (current.parent_job_id; as parentId) {
+            <div>
+              <dt>Parent job</dt>
+              <dd>
+                <a class="identifier" [routerLink]="['/jobs', parentId]">
+                  {{ parentId }}
+                </a>
+              </dd>
+            </div>
+          }
+        </dl>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Processing lifecycle</mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content>
+        <p>{{ lifecycleMessage() }}</p>
+
+        @if (polling() && !loadError()) {
+          <mat-progress-bar mode="indeterminate" aria-label="Processing job in progress" />
+        }
+
+        <ol class="timeline">
+          <li class="reached">
+            <strong>Job created</strong>
+            <span>{{ current.created_at | date: 'medium' }}</span>
+          </li>
+
+          <li [class.reached]="current.started_at !== null">
+            <strong>Last attempt started</strong>
+            <span>
+              {{ (current.started_at | date: 'medium') ?? 'Not started' }}
+            </span>
+          </li>
+
+          <li [class.reached]="current.finished_at !== null">
+            <strong>Job finished</strong>
+            <span>
+              {{ (current.finished_at | date: 'medium') ?? 'Not finished' }}
+            </span>
+          </li>
+        </ol>
+
+        <p class="muted">
+          Timestamps describe the persisted job and its latest processing attempt.
+        </p>
+
+        @if (!polling() && !loadError()) {
+          <p>Automatic refresh stopped.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  @if (current.error_code || current.error_message) {
+    <section class="error-panel" aria-label="Processing outcome">
+      <h2>Processing diagnostic</h2>
+
+      @if (current.error_code) {
+        <p>Error code: {{ current.error_code }}</p>
+      }
+
+      @if (current.error_message) {
+        <p>{{ current.error_message }}</p>
+      }
+    </section>
+  }
+
+  @if (
+    current.status === 'FAILED' ||
+    current.status === 'QUEUED' ||
+    childJobId() ||
+    actionError() ||
+    actionMessage()
+  ) {
+    <mat-card appearance="outlined" class="section-card">
+      <mat-card-header>
+        <mat-card-title>Job actions</mat-card-title>
+      </mat-card-header>
+
+      <mat-card-content>
+        @if (current.status === 'FAILED' && !childJobId()) {
+          <p>
+            Retry creates a new job linked to this failed job, or returns the existing retry job.
+          </p>
+
+          <button mat-flat-button type="button" [disabled]="!canRetry()" (click)="retry()">
+            Retry / View retry job
+          </button>
+        }
+
+        @if (current.status === 'QUEUED') {
+          <p>
+            Republish an existing job if its original publication may have failed. No new document
+            or job will be created.
+          </p>
+
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="!canRepublish()"
+            (click)="republish()"
+          >
+            Republish existing job
+          </button>
+        }
+
+        @if (action()) {
+          <mat-progress-bar mode="indeterminate" aria-label="Submitting job action" />
+
+          <p role="status">Submitting job action. Please keep this page open.</p>
+        }
+
+        @if (actionError(); as error) {
+          <div class="error-panel" role="alert">
+            <strong>{{ error.message }}</strong>
+            <p>Error code: {{ error.code }}</p>
+
+            @if (error.requestId) {
+              <p class="identifier">Request ID: {{ error.requestId }}</p>
+            }
+          </div>
+        }
+
+        @if (actionMessage(); as message) {
+          <p role="status">{{ message }}</p>
+        }
+
+        @if (childJobId(); as childId) {
+          <div class="related-job">
+            <strong>Retry job</strong>
+            <p class="identifier">{{ childId }}</p>
+
+            <a mat-flat-button [routerLink]="['/jobs', childId]"> View retry job </a>
+          </div>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (current.status === 'SUCCEEDED') {
+    @if (current.result; as result) {
+      <mat-card appearance="outlined" class="section-card">
+        <mat-card-header>
+          <mat-card-title>Document processing result</mat-card-title>
+        </mat-card-header>
+
+        <mat-card-content>
+          @switch (result.document_type) {
+            @case ('EXCEL') {
+              <app-excel-result [result]="result" />
+            }
+
+            @case ('PDF') {
+              <app-pdf-result [result]="result" />
+            }
+
+            @case ('IMAGE') {
+              <app-image-result
+                [result]="result"
+                [jobId]="current.id"
+                [thumbnailAvailable]="current.thumbnail_url !== null"
+              />
+            }
+          }
+        </mat-card-content>
+      </mat-card>
+    } @else {
+      <p role="status">Processing completed, but no result is available.</p>
+    }
+  }
+}
