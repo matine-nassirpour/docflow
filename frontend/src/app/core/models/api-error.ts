@@ -29,3 +29,11 @@ export function isErrorResponse(value: unknown): value is ErrorResponse {
     (value.job_id === null || typeof value.job_id === 'string')
   );
 }
+
+export function toApiError(error: unknown): ApiError {
+  if (error instanceof ApiError) {
+    return error;
+  }
+
+  return new ApiError(0, 'UNEXPECTED_ERROR', 'An unexpected error occurred.', null);
+}

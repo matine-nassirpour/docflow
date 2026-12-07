@@ -1,0 +1,158 @@
+:host {
+  display: block;
+}
+
+.upload-card {
+  width: 100%;
+  max-width: 52rem;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-block-start: 1.5rem;
+}
+
+.file-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+  padding: clamp(1rem, 4vw, 2.5rem);
+  border: 2px dashed var(--mat-sys-outline);
+  border-radius: 0.75rem;
+  background: var(--mat-sys-surface-container-low);
+  text-align: center;
+
+  label {
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.875rem;
+  }
+}
+
+input[type='file'] {
+  width: 100%;
+  max-width: 24rem;
+  color: var(--mat-sys-on-surface);
+  font-size: 0.875rem;
+
+  &::file-selector-button {
+    margin-inline-end: 0.75rem;
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--mat-sys-outline);
+    border-radius: 1.5rem;
+    color: var(--mat-sys-primary);
+    font: inherit;
+    background: var(--mat-sys-surface);
+    cursor: pointer;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 3px;
+  }
+}
+
+.selected-file {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--mat-sys-surface-container);
+}
+
+.file-information {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+
+  span {
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 0.875rem;
+  }
+}
+
+.filename {
+  overflow-wrap: anywhere;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.validation-errors {
+  color: var(--mat-sys-error);
+
+  p {
+    margin: 0.25rem 0;
+    font-size: 0.875rem;
+  }
+}
+
+.error-panel,
+.recovery-panel,
+.accepted-panel {
+  padding: 1rem;
+  border: 1px solid;
+  border-radius: 0.75rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+}
+
+.error-panel {
+  border-color: var(--mat-sys-error);
+  color: var(--mat-sys-on-error-container);
+  background: var(--mat-sys-error-container);
+}
+
+.recovery-panel {
+  border-color: #b45309;
+  color: #78350f;
+  background: #fffbeb;
+}
+
+.accepted-panel {
+  border-color: #15803d;
+  color: #166534;
+  background: #f0fdf4;
+}
+
+.identifier {
+  font-family: monospace;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.submission-message {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+}
+
+@media (width <= 480px) {
+  .selected-file {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .form-actions {
+    justify-content: flex-start;
+  }
+}

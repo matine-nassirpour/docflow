@@ -1,0 +1,261 @@
+<div class="page-heading">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Monitor and manage your document processing jobs.</p>
+  </div>
+
+  <div class="page-actions">
+    <button mat-stroked-button type="button" (click)="refresh()">Refresh</button>
+    <a mat-flat-button routerLink="/upload">Upload document</a>
+  </div>
+</div>
+
+<section class="statistics" aria-labelledby="statistics-heading">
+  <h2 id="statistics-heading">Processing overview</h2>
+
+  @if (statsLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading statistics" />
+  }
+
+  @if (statsError(); as error) {
+    <div class="error-panel" role="alert">
+      <strong>Unable to load statistics.</strong>
+      <p>{{ error.message }}</p>
+
+      @if (error.requestId) {
+        <p class="request-id">Request ID: {{ error.requestId }}</p>
+      }
+
+      <button mat-button type="button" (click)="refreshStatistics()">Try again</button>
+    </div>
+  }
+
+  @if (stats(); as summary) {
+    <div class="stats-grid">
+      <mat-card appearance="outlined" class="stat-card">
+        <mat-card-content>
+          <span class="stat-label">Total jobs</span>
+          <strong class="stat-value">{{ summary.total_jobs | number }}</strong>
+          <span class="stat-description"> {{ summary.total_documents | number }} documents </span>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card appearance="outlined" class="stat-card">
+        <mat-card-content>
+          <span class="stat-label">Success rate</span>
+          <strong class="stat-value success-value">
+            {{ summary.success_rate | number: '1.0-2' }}%
+          </strong>
+          <span class="stat-description">Among terminal jobs</span>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card appearance="outlined" class="stat-card">
+        <mat-card-content>
+          <span class="stat-label">Active jobs</span>
+          <strong class="stat-value">{{ activeJobs() | number }}</strong>
+          <span class="stat-description"> {{ summary.processing }} processing </span>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card appearance="outlined" class="stat-card">
+        <mat-card-content>
+          <span class="stat-label">Average duration</span>
+          <strong class="stat-value">
+            @if (summary.average_duration_ms !== null) {
+              {{ summary.average_duration_ms | number: '1.0-1' }} ms
+            } @else {
+              —
+            }
+          </strong>
+          <span class="stat-description">Successful jobs</span>
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <mat-card appearance="outlined" class="status-overview">
+      <mat-card-content>
+        <div class="status-counts">
+          <div class="status-count">
+            <app-job-status status="QUEUED" />
+            <strong>{{ summary.queued }}</strong>
+          </div>
+          <div class="status-count">
+            <app-job-status status="PROCESSING" />
+            <strong>{{ summary.processing }}</strong>
+          </div>
+          <div class="status-count">
+            <app-job-status status="RETRYING" />
+            <strong>{{ summary.retrying }}</strong>
+          </div>
+          <div class="status-count">
+            <app-job-status status="SUCCEEDED" />
+            <strong>{{ summary.succeeded }}</strong>
+          </div>
+          <div class="status-count">
+            <app-job-status status="FAILED" />
+            <strong>{{ summary.failed }}</strong>
+          </div>
+          <div class="status-count">
+            <app-job-status status="REJECTED" />
+            <strong>{{ summary.rejected }}</strong>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+</section>
+
+<section aria-labelledby="history-heading">
+  <mat-card appearance="outlined">
+    <mat-card-content>
+      <div class="section-heading">
+        <h2 id="history-heading">Processing history</h2>
+
+        <button mat-button type="button" (click)="refreshHistory()">Refresh history</button>
+      </div>
+
+      <form class="filters" [formGroup]="filters">
+        <mat-form-field appearance="outline">
+          <mat-label>Search filenames</mat-label>
+          <input
+            matInput
+            formControlName="search"
+            type="search"
+            [maxlength]="maxSearchLength"
+            placeholder="Search documents"
+          />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Status</mat-label>
+          <mat-select formControlName="status">
+            <mat-option value="">All statuses</mat-option>
+
+            @for (status of jobStatuses; track status) {
+              <mat-option [value]="status">{{ status }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Document type</mat-label>
+          <mat-select formControlName="documentType">
+            <mat-option value="">All types</mat-option>
+
+            @for (documentType of documentTypes; track documentType) {
+              <mat-option [value]="documentType">
+                {{ documentType }}
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+
+        <button mat-button type="button" (click)="clearFilters()">Clear filters</button>
+      </form>
+
+      @if (historyLoading()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Loading job history" />
+        <p class="loading-message" role="status">Loading processing jobs…</p>
+      } @else if (historyError(); as error) {
+        <div class="error-panel" role="alert">
+          <strong>Unable to load processing history.</strong>
+          <p>{{ error.message }}</p>
+
+          @if (error.requestId) {
+            <p class="request-id">Request ID: {{ error.requestId }}</p>
+          }
+
+          <button mat-button type="button" (click)="refreshHistory()">Try again</button>
+        </div>
+      } @else if (jobs().length === 0) {
+        <div class="empty-state" role="status">
+          <h3>No matching jobs</h3>
+          <p>Upload a document or change the current filters.</p>
+          <button mat-button type="button" (click)="clearFilters()">Clear filters</button>
+          <a mat-stroked-button routerLink="/upload">Upload document</a>
+        </div>
+      } @else {
+        <div class="table-container">
+          <table mat-table [dataSource]="jobs()" aria-label="Document processing jobs">
+            <ng-container matColumnDef="document">
+              <th mat-header-cell *matHeaderCellDef>Document</th>
+              <td mat-cell *matCellDef="let job">
+                <a class="document-link" [routerLink]="['/jobs', job.id]">
+                  {{ job.document.original_filename }}
+                </a>
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="type">
+              <th mat-header-cell *matHeaderCellDef>Type</th>
+              <td mat-cell *matCellDef="let job">
+                {{ job.document.document_type }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="size">
+              <th mat-header-cell *matHeaderCellDef>Size</th>
+              <td mat-cell *matCellDef="let job">
+                {{ job.document.size_bytes | fileSize }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Status</th>
+              <td mat-cell *matCellDef="let job">
+                <app-job-status [status]="job.status" />
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="worker">
+              <th mat-header-cell *matHeaderCellDef>Worker</th>
+              <td mat-cell *matCellDef="let job">
+                {{ job.worker_name ?? '—' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="duration">
+              <th mat-header-cell *matHeaderCellDef>Duration</th>
+              <td mat-cell *matCellDef="let job">
+                @if (job.duration_ms !== null) {
+                  {{ job.duration_ms | number }} ms
+                } @else {
+                  —
+                }
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="created">
+              <th mat-header-cell *matHeaderCellDef>Created</th>
+              <td mat-cell *matCellDef="let job">
+                {{ job.created_at | date: 'medium' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef>Actions</th>
+              <td mat-cell *matCellDef="let job">
+                <a mat-button [routerLink]="['/jobs', job.id]">Details</a>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          </table>
+        </div>
+      }
+
+      <mat-paginator
+        [length]="total()"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="pageSizeOptions"
+        [disabled]="historyLoading() || historyError() !== null"
+        [showFirstLastButtons]="true"
+        (page)="changePage($event)"
+        aria-label="Select processing history page"
+      />
+    </mat-card-content>
+  </mat-card>
+</section>

@@ -1,0 +1,181 @@
+<div class="page-heading">
+  <div>
+    <h1>Upload document</h1>
+    <p>Submit a document for asynchronous processing.</p>
+  </div>
+
+  <a mat-stroked-button routerLink="/dashboard">Back to dashboard</a>
+</div>
+
+<mat-card appearance="outlined" class="upload-card">
+  <mat-card-header>
+    <mat-card-title>Select document</mat-card-title>
+    <mat-card-subtitle> Upload one Excel, PDF, PNG or JPEG file. </mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content>
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <div class="file-picker">
+        <label for="document-file">Choose a file</label>
+
+        <input
+          #fileInput
+          id="document-file"
+          type="file"
+          [accept]="fileAccept"
+          [disabled]="locked()"
+          aria-describedby="file-guidance"
+          (change)="selectFile(fileInput)"
+        />
+
+        <p id="file-guidance">
+          Supported formats: XLSX, PDF, PNG and JPEG. Maximum file size:
+          {{ maxUploadSize | fileSize }}.
+        </p>
+      </div>
+
+      @if (selectedFile(); as file) {
+        <div class="selected-file">
+          <div class="file-information">
+            <strong class="filename">{{ file.name }}</strong>
+            <span>
+              {{ documentType() ?? 'Unsupported format' }}
+              · {{ file.size | fileSize }}
+            </span>
+          </div>
+
+          <button mat-button type="button" [disabled]="locked()" (click)="removeFile()">
+            Remove
+          </button>
+        </div>
+      }
+
+      @if (form.controls.file.touched && form.controls.file.invalid) {
+        <div class="validation-errors" role="alert">
+          @if (form.controls.file.hasError('required')) {
+            <p>Select a document before submitting.</p>
+          }
+
+          @if (form.controls.file.hasError('invalidFile')) {
+            <p>The selected value is not a valid file.</p>
+          }
+
+          @if (form.controls.file.hasError('invalidFilename')) {
+            <p>The filename contains invalid characters or exceeds the length limit.</p>
+          }
+
+          @if (form.controls.file.hasError('unsupportedFileType')) {
+            <p>This file format is not supported.</p>
+          }
+
+          @if (form.controls.file.hasError('emptyFile')) {
+            <p>The selected file is empty.</p>
+          }
+
+          @if (form.controls.file.hasError('fileTooLarge')) {
+            <p>The file exceeds the maximum upload size.</p>
+          }
+        </div>
+      }
+
+      @if (submitting()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Submitting document" />
+        <p class="submission-message" role="status">
+          Submitting request. Please keep this page open.
+        </p>
+      }
+
+      @if (error(); as currentError) {
+        <div class="error-panel" role="alert">
+          <strong>{{ currentError.message }}</strong>
+          <p>Error code: {{ currentError.code }}</p>
+
+          @if (currentError.requestId) {
+            <p class="identifier">Request ID: {{ currentError.requestId }}</p>
+          }
+        </div>
+      }
+
+      @switch (submissionState()) {
+        @case ('publication_unconfirmed') {
+          <section class="recovery-panel" aria-label="Publication recovery">
+            <h2>Document already saved</h2>
+
+            <p>
+              The processing job exists, but its publication could not be confirmed. Do not upload
+              the same document again.
+            </p>
+
+            @if (persistedJobId(); as jobId) {
+              <p class="identifier">Job ID: {{ jobId }}</p>
+
+              <div class="form-actions">
+                <a mat-stroked-button [routerLink]="['/jobs', jobId]"> View existing job </a>
+
+                <button
+                  mat-flat-button
+                  type="button"
+                  [disabled]="submitting()"
+                  (click)="republish()"
+                >
+                  Republish existing job
+                </button>
+              </div>
+            }
+          </section>
+        }
+
+        @case ('outcome_unknown') {
+          <section class="recovery-panel" aria-label="Unknown submission outcome">
+            <h2>Submission outcome unknown</h2>
+
+            <p>
+              The server may have received the document. Check the processing history before
+              submitting it again.
+            </p>
+
+            <div class="form-actions">
+              <a mat-flat-button routerLink="/dashboard"> Check processing history </a>
+
+              <button
+                mat-button
+                type="button"
+                [disabled]="submitting()"
+                (click)="startAnotherUpload()"
+              >
+                Start another upload
+              </button>
+            </div>
+          </section>
+        }
+
+        @case ('accepted') {
+          <section class="accepted-panel" role="status">
+            <h2>Document accepted</h2>
+            <p>The document has been submitted for asynchronous processing.</p>
+
+            @if (persistedJobId(); as jobId) {
+              <p class="identifier">Job ID: {{ jobId }}</p>
+
+              <a mat-flat-button [routerLink]="['/jobs', jobId]"> View processing job </a>
+            }
+          </section>
+        }
+      }
+
+      @if (requestId() && !error()) {
+        <p class="identifier">Request ID: {{ requestId() }}</p>
+      }
+
+      @if (submissionState() === 'idle') {
+        <div class="form-actions">
+          <a mat-button routerLink="/dashboard">Cancel</a>
+
+          <button mat-flat-button type="submit" [disabled]="form.invalid || locked()">
+            Submit document
+          </button>
+        </div>
+      }
+    </form>
+  </mat-card-content>
+</mat-card>

@@ -2,9 +2,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
 
 import { App } from './app';
 import { routes } from './app.routes';
+import { DocflowApi } from './core/api/docflow-api';
+import type { JobPage, JobStats } from './core/models/job';
 
 const READY_REPORT = {
   status: 'ready',
@@ -14,6 +18,27 @@ const READY_REPORT = {
     redis: true,
     storage: true,
   },
+};
+
+const EMPTY_PAGE: JobPage = {
+  items: [],
+  page: 1,
+  page_size: 20,
+  total: 0,
+  total_pages: 0,
+};
+
+const EMPTY_STATS: JobStats = {
+  total_jobs: 0,
+  queued: 0,
+  processing: 0,
+  retrying: 0,
+  succeeded: 0,
+  failed: 0,
+  rejected: 0,
+  total_documents: 0,
+  average_duration_ms: null,
+  success_rate: 0,
 };
 
 describe('App', () => {
@@ -28,10 +53,16 @@ describe('App', () => {
 
     http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
+
+    const api = TestBed.inject(DocflowApi);
+
+    vi.spyOn(api, 'listJobs').mockReturnValue(of(EMPTY_PAGE));
+    vi.spyOn(api, 'getStats').mockReturnValue(of(EMPTY_STATS));
   });
 
   afterEach(() => {
     http.verify();
+    vi.restoreAllMocks();
   });
 
   it('should create the application shell', async () => {
@@ -129,6 +160,7 @@ describe('App', () => {
     await fixture.whenStable();
 
     const element = fixture.nativeElement as HTMLElement;
+
     const button = element.querySelector<HTMLButtonElement>('.system-health button');
 
     expect(button).not.toBeNull();

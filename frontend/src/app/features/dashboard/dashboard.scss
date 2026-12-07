@@ -1,0 +1,169 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.page-actions,
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.section-heading {
+  justify-content: space-between;
+  margin-block-end: 1rem;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.statistics {
+  margin-block-end: 1.5rem;
+
+  mat-progress-bar {
+    margin-block-end: 1rem;
+  }
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}
+
+.stat-card mat-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 1.25rem;
+}
+
+.stat-label,
+.stat-description {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.stat-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.stat-description {
+  font-size: 0.75rem;
+}
+
+.stat-value {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.success-value {
+  color: #166534;
+}
+
+.status-overview {
+  margin-block-start: 1rem;
+}
+
+.status-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 1rem;
+}
+
+.status-count {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(12rem, 2fr) minmax(9rem, 1fr) minmax(9rem, 1fr) auto;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.filters mat-form-field {
+  min-width: 0;
+}
+
+.filters button {
+  margin-block-start: 0.5rem;
+}
+
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 55rem;
+}
+
+.document-link {
+  display: inline-block;
+  max-width: 18rem;
+  color: var(--mat-sys-primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.loading-message,
+.empty-state {
+  padding: 2rem 1rem;
+  color: var(--mat-sys-on-surface-variant);
+  text-align: center;
+}
+
+.empty-state h3 {
+  color: var(--mat-sys-on-surface);
+}
+
+.error-panel {
+  margin-block: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--mat-sys-error);
+  border-radius: 0.75rem;
+  color: var(--mat-sys-on-error-container);
+  background: var(--mat-sys-error-container);
+}
+
+.request-id {
+  font-family: monospace;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+@media (width <= 1100px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 600px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filters button {
+    justify-self: start;
+    margin-block-start: 0;
+  }
+
+  .page-actions {
+    width: 100%;
+  }
+}
