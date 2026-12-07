@@ -1,0 +1,61 @@
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/dashboard">
+      <img src="docflow.svg" alt="" width="36" height="36" />
+      <span>DocFlow</span>
+    </a>
+
+    <nav class="navigation" aria-label="Main navigation">
+      <span class="navigation-heading">Workspace</span>
+
+      <a
+        class="navigation-link"
+        routerLink="/dashboard"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        Dashboard
+      </a>
+
+      <a
+        class="navigation-link"
+        routerLink="/upload"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+      >
+        Upload
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">Document processing</div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <span class="workspace-label">Workspace</span>
+
+      <div class="system-health">
+        <span
+          class="health-label"
+          [class.ready]="health.status() === 'ready'"
+          [class.degraded]="health.status() === 'not_ready'"
+          [class.unavailable]="health.status() === 'unavailable'"
+          role="status"
+        >
+          <span class="health-dot" aria-hidden="true"></span>
+          {{ health.label() }}
+        </span>
+
+        <button mat-button type="button" [disabled]="health.loading()" (click)="health.refresh()">
+          Refresh
+        </button>
+      </div>
+    </header>
+
+    <main class="content" id="main-content">
+      <router-outlet />
+    </main>
+
+    <footer class="footer">DocFlow · Asynchronous document processing</footer>
+  </div>
+</div>

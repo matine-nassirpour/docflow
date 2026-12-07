@@ -1,0 +1,12 @@
+<span
+  class="status"
+  [class.queued]="status() === 'QUEUED'"
+  [class.processing]="status() === 'PROCESSING'"
+  [class.retrying]="status() === 'RETRYING'"
+  [class.succeeded]="status() === 'SUCCEEDED'"
+  [class.failed]="status() === 'FAILED'"
+  [class.rejected]="status() === 'REJECTED'"
+>
+  <span class="dot" aria-hidden="true"></span>
+  {{ label() }}
+</span>
