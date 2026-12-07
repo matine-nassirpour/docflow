@@ -1,171 +1,191 @@
 # DocFlow
 
-Distributed asynchronous document processing platform built with Python, FastAPI, Angular, Celery, RabbitMQ, Redis, and Docker.
+**Full-stack asynchronous document processing platform built with Python, FastAPI, Angular and Celery.**
 
-## Overview
+DocFlow is a personal technical portfolio project demonstrating how a web application can accept binary documents, validate their contents, distribute processing across background workers and present persistent results through a responsive user interface.
 
-DocFlow is a full-stack technical portfolio project designed to demonstrate the implementation of a reliable asynchronous document processing workflow, from file upload and validation to distributed task execution, result retrieval, and monitoring.
+The project is a functional MVP designed around a modular Python monolith, explicit business rules, typed interfaces and a reproducible local development environment.
 
-The project follows a pragmatic modular monolithic architecture, with a single Python backend codebase shared by the REST API and background workers.
+## Features
 
-The primary objective is to deliver a minimal, functional, tested, and reproducible MVP without unnecessary architectural complexity.
+- Upload Excel, PDF, PNG and JPEG files through an Angular application.
+- Validate file names, sizes, binary signatures and document-specific constraints.
+- Execute asynchronous processing tasks through RabbitMQ and two Celery workers.
+- Persist documents, job history, processing results, errors and retry relationships in PostgreSQL.
+- Browse job history with server-side pagination, filename search and status/type filters.
+- Monitor individual jobs through automatic polling, with terminal-state detection and manual refresh.
+- Display spreadsheet statistics, PDF metadata and extracted text, and generated image thumbnails.
+- Recover failed jobs through manual retry or republish existing jobs after uncertain broker publication.
+- Observe processing through Flower, structured JSON logs, request correlation and infrastructure health checks.
 
-## MVP Scope
+## Supported documents
 
-- Upload and validate Excel (XLSX), PDF, PNG, and JPEG files.
-- Process documents asynchronously using Celery and RabbitMQ.
-- Distribute processing tasks across multiple workers.
-- Store Celery task results in Redis and persist processing history in PostgreSQL.
-- Extract document metadata, spreadsheet statistics, PDF text, and image thumbnails.
-- Track processing status, errors, rejections, retries, and execution times.
-- Provide an Angular dashboard with reactive forms, routing, and state management.
-- Expose documented REST APIs with FastAPI and OpenAPI.
-- Provide automated tests, structured logging, monitoring, and reproducible containerized execution.
+| Format | Processing output |
+| --- | --- |
+| Excel (`.xlsx`) | Worksheet names, non-empty row counts and used column counts |
+| PDF (`.pdf`) | Page count, metadata and bounded extracted text preview |
+| PNG / JPEG (`.png`, `.jpg`, `.jpeg`) | Image format, original dimensions, color mode and PNG thumbnail |
 
-## Target Architecture
+The default upload limit is 10 MiB. Additional document-specific limits are enforced by the backend.
+
+## Architecture
 
 ```mermaid
-flowchart TD
-    USER[User / Browser] --> WEB[Nginx]
-    WEB -->|Serve static assets| UI[Angular SPA]
-    WEB -->|Reverse proxy /api| API
-
-    subgraph Backend["Modular Python backend - shared codebase"]
-        API[FastAPI]
-        W1[Celery worker 1]
-        W2[Celery worker 2]
-    end
-
-    API -->|Publish tasks| MQ[RabbitMQ]
-    MQ -->|Deliver tasks| W1
-    MQ -->|Deliver tasks| W2
-
-    API --> DB[(PostgreSQL)]
-    API --> FS[(Shared file storage)]
-
+flowchart LR
+    Browser[Browser] --> Angular[Angular SPA / dev server]
+    Angular -->|HTTP proxy| API[FastAPI]
+    API -->|Persist jobs| DB[(PostgreSQL)]
+    API -->|Save documents| Storage[(Shared file volume)]
+    API -->|Publish job IDs| Broker[RabbitMQ]
+    Broker --> W1[Celery worker 1]
+    Broker --> W2[Celery worker 2]
     W1 --> DB
     W2 --> DB
-    W1 --> FS
-    W2 --> FS
-
-    W1 --> R[(Redis)]
-    W2 --> R
-
-    FLOWER[Flower] -.-> MQ
-
-    class USER,UI blue
-    class API,W1,W2 green
-    class MQ,R orange
-    class DB,FS purple
+    W1 --> Storage
+    W2 --> Storage
+    W1 --> Redis[(Redis)]
+    W2 --> Redis
+    Broker --> Flower[Flower]
 ```
 
-RabbitMQ acts as the message broker, Celery executes background tasks, Redis stores task results, and PostgreSQL serves as the persistent source of truth for processing history. FastAPI and Celery workers share the same application code and business logic.
+FastAPI and the Celery workers share a single Python codebase and Docker image. RabbitMQ delivers tasks, Redis holds technical Celery results, and PostgreSQL is the source of truth for business-level job states and results. The workers share the same document storage volume; binary documents are not embedded in broker messages.
 
-## Technology Stack
+### Processing workflow
 
-| Area | Configured or planned technologies |
+1. Angular submits a single file as multipart form data.
+2. FastAPI validates and stores the file, then persists a document and a queued job.
+3. The API publishes the job identifier to RabbitMQ and returns HTTP `202 Accepted` when publication is confirmed.
+4. An available Celery worker processes the document and persists the outcome.
+5. Angular retrieves the current job state every two seconds until it reaches a terminal state.
+6. The user can inspect the result, diagnostics and related retry jobs.
+
+## Technology stack
+
+| Area | Technologies |
 | --- | --- |
-| Backend | Python 3.13, uv, FastAPI, Pydantic |
-| Frontend | Angular 22, TypeScript, SCSS, pnpm, Angular Material, Signals, RxJS |
-| Asynchronous processing | Celery, RabbitMQ, Redis |
+| Backend | Python 3.13, FastAPI, Pydantic, Uvicorn, uv |
+| Frontend | Angular 22, TypeScript 6, Angular Material, SCSS, Signals, RxJS, Reactive Forms, pnpm |
+| Distributed execution | Celery, RabbitMQ, Redis |
 | Persistence | PostgreSQL, SQLAlchemy, Alembic |
-| Document processing | OpenPyXL, pypdf, Pillow |
-| Testing | Pytest, pytest-cov, Vitest, Playwright |
-| Code quality | Ruff, Pyright, ESLint, Prettier, Stylelint |
-| Security and Git hooks | pip-audit, detect-secrets, pre-commit, Husky, lint-staged |
-| Infrastructure and monitoring | Docker Compose, Nginx, Flower, structured logging |
-| Continuous integration | GitHub Actions |
+| Document processing | OpenPyXL, pypdf, Pillow, defusedxml |
+| Observability | Flower, structured JSON logs, ASGI request middleware, liveness and readiness probes |
+| Testing | Pytest, pytest-cov, Vitest, jsdom, Angular HTTP testing utilities |
+| Quality | Ruff, Pyright strict, ESLint, Stylelint, Prettier, pip-audit, detect-secrets |
+| Development infrastructure | Docker Compose, GNU Make, Husky, pre-commit, lint-staged |
 
-## Repository Structure
+Dependency declarations and lockfiles are maintained in each application directory.
 
-```text
-docflow/
-├── backend/       # Python backend and development tooling
-│   ├── src/backend/
-│   ├── pyproject.toml
-│   ├── uv.lock
-│   └── Makefile
-├── frontend/      # Angular single-page application
-│   ├── src/
-│   ├── package.json
-│   └── pnpm-lock.yaml
-└── README.md
-```
-
-## Getting Started
+## Quick start
 
 ### Prerequisites
 
-- Git
-- Python 3.13 and uv
-- Node.js compatible with the frontend's declared engine (`^24.18`)
-- pnpm 11.9.0
-- GNU Make
-- Docker and Docker Compose (required for the planned runtime infrastructure)
+- Git, GNU Make and Docker with the Compose plugin
+- Node.js compatible with `^24.18` and pnpm `12.26.0`
+- Python 3.13 and uv for local backend development and quality checks
+- curl and OpenSSL for the commands below
 
-### Install Dependencies
-
-From the repository root:
+### 1. Configure the environment
 
 ```bash
-make -C backend sync
+git clone https://github.com/matine-nassirpour/docflow.git
+cd docflow
+cp .env.example .env
+```
+
+Generate two independent local passwords using `openssl rand -hex 24` and set `POSTGRES_PASSWORD` and `RABBITMQ_DEFAULT_PASS` in `.env`. Keep this file private and do not commit it.
+
+### 2. Start the backend infrastructure
+
+```bash
+make up
+make db-migrate
+make readiness
+make workers-status
+```
+
+The Compose stack starts FastAPI, two Celery workers, PostgreSQL, RabbitMQ, Redis and Flower. Database migrations must be applied explicitly on a fresh installation.
+
+### 3. Start the frontend
+
+```bash
 pnpm --dir frontend install --frozen-lockfile
-```
-
-### Git Hooks
-
-Git hooks are managed centrally by Husky for the entire repository.
-
-The frontend dependency installation initializes Husky through
-the `prepare` script.
-
-Verify the active Git hooks path:
-
-```bash
-git config --get core.hooksPath
-```
-
-Expected output:
-
-```text
-frontend/.husky/_
-```
-
-Husky orchestrates backend and frontend quality checks.
-Python pre-commit is used as a validation engine and must not
-install its own Git hooks independently.
-
-### Start the Angular Development Server
-
-```bash
 pnpm --dir frontend start
 ```
 
-Open `http://localhost:4200` in your browser. At this stage, only the frontend scaffold is available; the document processing backend is not yet implemented.
+Open <http://localhost:4200>. The Angular development server proxies API and health requests to FastAPI on port 8000. The frontend is run separately from Docker Compose in this version.
 
-### Quality Checks
+### Local interfaces
+
+| Interface | URL |
+| --- | --- |
+| DocFlow application | <http://localhost:4200> |
+| Dashboard | <http://localhost:4200/dashboard> |
+| Document upload | <http://localhost:4200/upload> |
+| Swagger UI | <http://localhost:8000/docs> |
+| OpenAPI schema | <http://localhost:8000/openapi.json> |
+| Infrastructure readiness | <http://localhost:8000/health/ready> |
+| Flower | <http://localhost:5555> |
+| RabbitMQ Management | <http://localhost:15672> |
+
+Use the RabbitMQ credentials configured in `.env` for its management interface.
+
+### Try the application
+
+Upload a synthetic XLSX spreadsheet, a PDF or a PNG/JPEG image. Follow the processing job, inspect its result, then return to the dashboard to search and filter the job history. Flower provides a separate view of the Celery workers and task activity.
+
+Stop the stack with `make down`. Named volumes are retained by this command.
+
+## Reliability and observability
+
+Job states are `QUEUED`, `PROCESSING`, `RETRYING`, `SUCCEEDED`, `FAILED` and `REJECTED`. The final three are terminal states.
+
+The processing service uses PostgreSQL advisory locks and terminal-state checks to protect against concurrent duplicate processing. Temporary storage failures can trigger bounded automatic retries. Manual retry creates or retrieves a direct child of a failed job; republication keeps the same job identifier and document.
+
+The API generates an `X-Request-ID` for HTTP requests and propagates correlation context into background processing. Structured logs include response durations and processing lifecycle events. Readiness checks cover PostgreSQL, RabbitMQ, Redis and document storage; Flower complements these checks with worker monitoring.
+
+## Repository structure
+
+```text
+docflow/
+├── backend/       # REST API, business logic, workers, migrations and Pytest tests
+├── frontend/      # Angular SPA, typed API client and Vitest tests
+├── compose.yaml   # Local backend infrastructure
+├── .env.example   # Environment configuration template
+├── Makefile       # Runtime and operational commands
+└── README.md
+```
+
+## Software quality
+
+The repository includes backend unit and infrastructure integration tests, HTTP workflow tests and frontend unit/component tests. Python coverage is configured with branch measurement and an 80% minimum gate. TypeScript and Angular template checking are strict.
 
 ```bash
-make -C backend check
+make -C backend sync
+make -C backend test-unit
 pnpm --dir frontend run check
 pnpm --dir frontend run test:ci
 pnpm --dir frontend run build
 ```
 
-The backend test suite and its coverage gate require implementation before the complete quality checks can pass. Dependency installation, builds, and test execution have not yet been validated for this initial snapshot.
+For the complete backend suite, follow the [integration test prerequisites](backend/README.md#testing-and-quality). Git hooks coordinate backend and frontend quality checks, including infrastructure-dependent backend tests before push.
 
-## Design Principles
+## Scope and known limitations
 
-- Modular monolith over microservices.
-- Simple, explicit, and maintainable implementation.
-- Framework-independent business logic where practical.
-- Automated validation of critical workflows.
-- Secure file handling and explicit error management.
-- Reproducible development environments with locked dependencies.
+DocFlow is intended for local technical demonstration with synthetic documents, not public production use.
 
-## Security and Limitations
+- Authentication, authorization, production deployment and a hosted CI pipeline are outside the current implementation.
+- Database persistence and broker publication are separate operations. Uncertain publication is recoverable through explicit republication; there is no transactional outbox or exactly-once execution guarantee.
+- Frontend upload locking prevents concurrent submissions within a form instance, not across tabs or sessions.
+- Storage uses a shared local Docker volume rather than distributed object storage. There is no automated retention or orphan-file reconciliation process.
+- The current integration suite is not fully isolated from the development stack. Some workflow tests leave synthetic records and files behind.
+- The frontend uses an Angular development server; a containerized production frontend and browser E2E suite are not included.
 
-DocFlow is intended for local technical demonstration with synthetic documents. Authentication and production deployment are outside the initial MVP scope. Do not expose the application publicly or use it to process confidential documents.
+Do not expose the services publicly or upload confidential documents.
+
+## Technical documentation
+
+- [Backend documentation](backend/README.md) — architecture, processing rules, REST API, configuration and reliability.
+- [Frontend documentation](frontend/README.md) — application structure, reactive state, HTTP integration and development commands.
 
 ## Author
 
